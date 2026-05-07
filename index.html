@@ -1000,7 +1000,7 @@
                 return `<tr>
                     <td>${data.toLocaleDateString('pt-BR')} ${data.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}</td>
                     <td><strong style="color: #d4af37;">${corte.cliente || 'Não informado'}</strong></td>
-                    <td>${corte.tile}</td>
+                    <td>${corte.tipo}</td>
                     <td>R$ ${corte.valor.toFixed(2)}</td>
                     <td>${getBadgePagamento(corte.pagamento || 'dinheiro')}</td>
                     <td><button class="delete-btn" onclick="excluirCorte('${corte.id}')">🗑️</button></td>
