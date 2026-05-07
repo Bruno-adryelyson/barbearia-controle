@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barbearia Ricardo Henrique - Controle Financeiro</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        .logo-decorativa {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 150px;
+            opacity: 0.15;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .logo-decorativa::before {
+            content: "💈";
+            font-size: 150px;
+            position: absolute;
+            bottom: 0;
+            right: 0;
+        }
+
+        .login-container, .cadastro-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-wrapper {
+            display: flex;
+            background: #1a1a1a;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border: 1px solid #d4af37;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .login-imagem {
+            flex: 1;
+            background: linear-gradient(135deg, #d4af37, #0a0a0a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            min-width: 250px;
+        }
+
+        .login-imagem img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .login-box, .cadastro-box {
+            flex: 1;
+            background: #1a1a1a;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .login-box h1, .cadastro-box h1 {
+            color: #d4af37;
+            margin-bottom: 10px;
+        }
+
+        .login-box p, .cadastro-box p {
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+
+        .login-box input, .cadastro-box input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #333;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #2a2a2a;
+            color: #d4af37;
+        }
+
+        .login-box input::placeholder, .cadastro-box input::placeholder {
+            color: #666;
+        }
+
+        .login-box button, .cadastro-box button {
+            width: 100%;
+            padding: 12px;
+            background: #d4af37;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .login-box button:hover, .cadastro-box button:hover {
+            background: #c9a82e;
+        }
+
+        .link-cadastro, .link-login {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        .link-cadastro a, .link-login a {
+            color: #d4af37;
+            text-decoration: none;
+        }
+
+        .error, .success {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .error { color: #e63946; }
+        .success { color: #2ecc71; }
+
+        .dashboard {
+            display: none;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            border: 1px solid #d4af37;
+        }
+
+        .header h1 {
+            color: #d4af37;
+            font-size: 24px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-email {
+            color: #d4af37;
+            font-size: 14px;
+        }
+
+        .logout-btn {
+            background: #e63946;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: #1a1a1a;
+            border: 1px solid #d4af37;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            font-weight: 500;
+            color: #d4af37;
+        }
+
+        .tab-btn.active {
+            background: #d4af37;
+            color: #0a0a0a;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .resumo-caixa {
+            background: linear-gradient(135deg, #1a1a1a, #0d0d0d);
+            border: 1px solid #d4af37;
+            color: #d4af37;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .resumo-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .resumo-valor {
+            font-size: 32px;
+            font-weight: bold;
+            color: #d4af37;
+        }
+
+        .resumo-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+            color: #aaa;
+        }
+
+        .pagamento-resumo {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #d4af37;
+        }
+
+        .pagamento-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .pagamento-icone {
+            font-size: 24px;
+        }
+
+        .pagamento-valor {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .dinheiro { color: #2ecc71; }
+        .cartao { color: #3498db; }
+        .pix { color: #d4af37; }
+
+        .registro-section {
+            background: #1a1a1a;
+            border: 1px solid #d4af37;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .registro-section h2 {
+            color: #d4af37;
+            margin-bottom: 15px;
+        }
+
+        .form-registro {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-registro input, .form-registro select {
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #2a2a2a;
+            color: #d4af37;
+        }
+
+        .form-registro input::placeholder {
+            color: #666;
+        }
+
+        .btn-add {
+            background: #d4af37;
+            color: #0a0a0a;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-add:hover {
+            background: #c9a82e;
+        }
+
+        .filtros {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filtros button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #2a2a2a;
+            color: #d4af37;
+            transition: all 0.3s;
+        }
+
+        .filtros button.active {
+            background: #d4af37;
+            color: #0a0a0a;
+        }
+
+        .tabela-cortes {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+            color: #ddd;
+        }
+
+        th {
+            background: #2a2a2a;
+            color: #d4af37;
+        }
+
+        .delete-btn {
+            background: #e63946;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .badge-pagamento {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .badge-dinheiro { background: #2ecc71; color: #0a0a0a; }
+        .badge-cartao { background: #3498db; color: white; }
+        .badge-pix { background: #d4af37; color: #0a0a0a; }
+
+        .ranking-clientes {
+            background: #1a1a1a;
+            border: 1px solid #d4af37;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .ranking-clientes h3 {
+            color: #d4af37;
+            margin-bottom: 15px;
+        }
+
+        .cliente-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #333;
+        }
+
+        .cliente-nome {
+            color: #d4af37;
+            font-weight: bold;
+        }
+
+        .cliente-cortes {
+            color: #2ecc71;
+            font-weight: bold;
+        }
+
+        .analise-container {
+            background: #1a1a1a;
+            border: 1px solid #d4af37;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .analise-container h2 {
+            color: #d4af37;
+        }
+
+        .seletor-meses {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .seletor-meses select {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #2a2a2a;
+            color: #d4af37;
+            font-size: 14px;
+        }
+
+        .graficos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .grafico-card {
+            background: #0d0d0d;
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid #d4af37;
+        }
+
+        .grafico-card h3 {
+            margin-bottom: 15px;
+            color: #d4af37;
+        }
+
+        canvas {
+            max-height: 300px;
+            width: 100%;
+        }
+
+        .analise-mudancas {
+            background: #0d0d0d;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid #d4af37;
+        }
+
+        .analise-mudancas h3 {
+            color: #d4af37;
+        }
+
+        .mudanca-item {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mudanca-alta {
+            background: #1a3a1a;
+            border-left: 4px solid #2ecc71;
+        }
+
+        .mudanca-baixa {
+            background: #3a1a1a;
+            border-left: 4px solid #e63946;
+        }
+
+        .indicador-alta { color: #2ecc71; font-weight: bold; }
+        .indicador-baixa { color: #e63946; font-weight: bold; }
+
+        .total-mes {
+            background: #0d0d0d;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            text-align: center;
+            border: 1px solid #d4af37;
+        }
+
+        .total-mes h3 {
+            color: #d4af37;
+        }
+
+        @media (max-width: 768px) {
+            .login-wrapper {
+                flex-direction: column;
+            }
+            .login-imagem {
+                padding: 20px;
+            }
+            .graficos-grid { grid-template-columns: 1fr; }
+            .resumo-caixa { flex-direction: column; }
+            .pagamento-resumo { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="logo-decorativa"></div>
+
+    <div id="loginContainer" class="login-container">
+        <div class="login-wrapper">
+            <div class="login-imagem">
+                <img src="barbeiroRicardo.png" alt="Barbearia do Ricardo" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💈</text></svg>'">
+            </div>
+            <div class="login-box">
+                <h1>💈 Barbearia Ricardo Henrique</h1>
+                <p>Controle Financeiro na Nuvem</p>
+                <input type="email" id="loginEmail" placeholder="E-mail">
+                <input type="password" id="loginSenha" placeholder="Senha">
+                <button onclick="fazerLogin()">Entrar</button>
+                <div class="link-cadastro">
+                    Não tem conta? <a href="#" onclick="mostrarCadastro()">Cadastre-se</a>
+                </div>
+                <div id="loginError" class="error"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cadastroContainer" class="cadastro-container" style="display: none;">
+        <div class="login-wrapper">
+            <div class="login-imagem">
+                <img src="barbeiroRicardo.png" alt="Barbearia do Ricardo" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💈</text></svg>'">
+            </div>
+            <div class="cadastro-box">
+                <h1>💈 Criar Conta</h1>
+                <p>Cadastre-se para começar</p>
+                <input type="email" id="cadastroEmail" placeholder="E-mail">
+                <input type="password" id="cadastroSenha" placeholder="Senha (mínimo 6 caracteres)">
+                <button onclick="fazerCadastro()">Cadastrar</button>
+                <div class="link-login">
+                    Já tem conta? <a href="#" onclick="mostrarLogin()">Faça login</a>
+                </div>
+                <div id="cadastroError" class="error"></div>
+                <div id="cadastroSuccess" class="success"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard" class="dashboard">
+        <div class="header">
+            <h1>💈 Barbearia Ricardo Henrique</h1>
+            <div class="user-info">
+                <span class="user-email" id="userEmail"></span>
+                <button class="logout-btn" onclick="logout()">Sair</button>
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="mudarTab('dia')">📅 Controle Diário</button>
+            <button class="tab-btn" onclick="mudarTab('pagamentos')">💰 Formas de Pagamento</button>
+            <button class="tab-btn" onclick="mudarTab('analise')">📊 Análise Mês a Mês</button>
+            <button class="tab-btn" onclick="mudarTab('clientes')">👥 Fidelidade</button>
+        </div>
+
+        <div id="tabDia" class="tab-content active">
+            <div class="resumo-caixa">
+                <div class="resumo-item">
+                    <div class="resumo-valor" id="totalDia">R$ 0,00</div>
+                    <div class="resumo-label">Faturamento de Hoje</div>
+                </div>
+                <div class="resumo-item">
+                    <div class="resumo-valor" id="totalMes">R$ 0,00</div>
+                    <div class="resumo-label">Faturamento do Mês</div>
+                </div>
+                <div class="resumo-item">
+                    <div class="resumo-valor" id="totalCortesDia">0</div>
+                    <div class="resumo-label">Cortes Hoje</div>
+                </div>
+                <div class="resumo-item">
+                    <div class="resumo-valor" id="totalCortesMes">0</div>
+                    <div class="resumo-label">Cortes no Mês</div>
+                </div>
+            </div>
+
+            <div class="registro-section">
+                <h2>✂️ Registrar Novo Corte</h2>
+                <div class="form-registro">
+                    <input type="text" id="nomeCliente" placeholder="Nome do cliente *" required>
+                    <select id="tipoCorte">
+                        <option value="Degradê">Degradê</option>
+                        <option value="Navalhado">Navalhado</option>
+                        <option value="Máquina">Máquina</option>
+                        <option value="Tesoura">Tesoura</option>
+                        <option value="Social">Social</option>
+                        <option value="Moicano">Moicano</option>
+                        <option value="Risco">Risco</option>
+                        <option value="Pezinho">Pezinho</option>
+                        <option value="Barba">Barba</option>
+                        <option value="Completo">Completo (Corte + Barba)</option>
+                    </select>
+                    <input type="number" id="valorCorte" placeholder="Valor do corte (R$)" step="0.01">
+                    <select id="formaPagamento">
+                        <option value="dinheiro">💵 Dinheiro</option>
+                        <option value="cartao">💳 Cartão (Débito/Crédito)</option>
+                        <option value="pix">📱 Pix</option>
+                    </select>
+                    <input type="datetime-local" id="dataCorte" placeholder="Data (opcional)">
+                    <button class="btn-add" onclick="adicionarCorte()">+ Adicionar Corte</button>
+                </div>
+                <small style="color: #aaa;">⚠️ Nome do cliente é obrigatório. Deixe a data em branco para usar a data/hora atual</small>
+            </div>
+
+            <div class="registro-section">
+                <h2>📋 Histórico de Cortes</h2>
+                <div class="filtros">
+                    <button class="active" onclick="filtrarPor('dia', this)">📅 Hoje</button>
+                    <button onclick="filtrarPor('mes', this)">📆 Este Mês</button>
+                    <button onclick="filtrarPor('todos', this)">📋 Todos</button>
+                </div>
+                <div class="tabela-cortes">
+                    <table id="tabelaCortes">
+                        <thead>
+                            <tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Pagamento</th><th>Ação</th></tr>
+                        </thead>
+                        <tbody id="listaCortes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="tabPagamentos" class="tab-content">
+            <div class="analise-container">
+                <h2>💰 Análise de Pagamentos</h2>
+                <div class="seletor-meses">
+                    <div><label>Período:</label>
+                        <select id="periodoPagamento" onchange="atualizarAnalisePagamento()">
+                            <option value="hoje">📅 Hoje</option>
+                            <option value="mes" selected>📆 Este Mês</option>
+                            <option value="ano">📅 Este Ano</option>
+                            <option value="todos">📋 Todos</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="graficos-grid">
+                    <div class="grafico-card"><h3>📊 Distribuição por Forma de Pagamento</h3><canvas id="graficoPagamentos"></canvas></div>
+                    <div class="grafico-card"><h3>💰 Valores por Forma de Pagamento</h3><canvas id="graficoValoresPagamentos"></canvas></div>
+                </div>
+                <div class="resumo-caixa" style="margin-top: 20px;">
+                    <div class="pagamento-item">
+                        <div class="pagamento-icone">💵</div>
+                        <div class="pagamento-valor dinheiro" id="totalDinheiro">R$ 0,00</div>
+                        <div class="resumo-label">Dinheiro</div>
+                    </div>
+                    <div class="pagamento-item">
+                        <div class="pagamento-icone">💳</div>
+                        <div class="pagamento-valor cartao" id="totalCartao">R$ 0,00</div>
+                        <div class="resumo-label">Cartão</div>
+                    </div>
+                    <div class="pagamento-item">
+                        <div class="pagamento-icone">📱</div>
+                        <div class="pagamento-valor pix" id="totalPix">R$ 0,00</div>
+                        <div class="resumo-label">Pix</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tabAnalise" class="tab-content">
+            <div class="analise-container">
+                <h2>📈 Análise Comparativa Mês a Mês</h2>
+                <div class="seletor-meses">
+                    <div><label>Comparar com:</label><select id="mesComparar1" onchange="atualizarAnalise()"></select></div>
+                    <div><label>vs</label><select id="mesComparar2" onchange="atualizarAnalise()"></select></div>
+                </div>
+                <div class="graficos-grid">
+                    <div class="grafico-card"><h3>📊 Evolução do Faturamento</h3><canvas id="graficoEvolucao"></canvas></div>
+                    <div class="grafico-card"><h3>🥧 Distribuição por Tipo</h3><canvas id="graficoDistribuicao"></canvas></div>
+                </div>
+                <div class="graficos-grid">
+                    <div class="grafico-card"><h3>📉 Comparativo por Tipo</h3><canvas id="graficoComparativo"></canvas></div>
+                    <div class="grafico-card"><h3>💰 Faturamento por Tipo</h3><canvas id="graficoFaturamentoTipo"></canvas></div>
+                </div>
+                <div class="analise-mudancas"><h3>🔍 Onde ocorreram as mudanças?</h3><div id="listaMudancas"></div></div>
+                <div class="total-mes"><h3>📊 Resumo da Análise</h3><div id="resumoAnalise"></div></div>
+            </div>
+        </div>
+
+        <div id="tabClientes" class="tab-content">
+            <div class="ranking-clientes">
+                <h3>🏆 Ranking de Clientes Mais Fieis</h3>
+                <p style="color: #aaa; margin-bottom: 15px;">Clientes que mais cortaram na barbearia (todos os tempos)</p>
+                <div id="listaRankingClientes"></div>
+            </div>
+            <div class="ranking-clientes" style="margin-top: 20px;">
+                <h3>📊 Top Clientes do Mês</h3>
+                <p style="color: #aaa; margin-bottom: 15px;">Clientes que mais cortaram neste mês</p>
+                <div id="listaRankingClientesMes"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAIF72gJi_bNAp0g3WhdRVMutJyn8KpCSU",
+            authDomain: "barbearia-ricardo-henrique.firebaseapp.com",
+            projectId: "barbearia-ricardo-henrique",
+            storageBucket: "barbearia-ricardo-henrique.firebasestorage.app",
+            messagingSenderId: "702055654182",
+            appId: "1:702055654182:web:7e869312cb0dc67ab9d7e7"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let usuarioAtual = null;
+        let cortes = [];
+        let filtroAtual = "dia";
+        let graficoEvolucao, graficoDistribuicao, graficoComparativo, graficoFaturamentoTipo;
+        let graficoPagamentos, graficoValoresPagamentos;
+        const mesesNomes = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                usuarioAtual = user;
+                document.getElementById("loginContainer").style.display = "none";
+                document.getElementById("cadastroContainer").style.display = "none";
+                document.getElementById("dashboard").style.display = "block";
+                document.getElementById("userEmail").innerText = user.email;
+                await carregarCortes();
+                atualizarTudo();
+                carregarSelectsMeses();
+                atualizarRankingClientes();
+                atualizarAnalisePagamento();
+            } else {
+                document.getElementById("loginContainer").style.display = "flex";
+                document.getElementById("cadastroContainer").style.display = "none";
+                document.getElementById("dashboard").style.display = "none";
+            }
+        });
+
+        async function fazerLogin() {
+            const email = document.getElementById("loginEmail").value;
+            const senha = document.getElementById("loginSenha").value;
+            try {
+                await auth.signInWithEmailAndPassword(email, senha);
+                document.getElementById("loginError").innerText = "";
+            } catch (error) {
+                document.getElementById("loginError").innerText = "Erro: " + error.message;
+            }
+        }
+
+        async function fazerCadastro() {
+            const email = document.getElementById("cadastroEmail").value;
+            const senha = document.getElementById("cadastroSenha").value;
+            if (senha.length < 6) {
+                document.getElementById("cadastroError").innerText = "Senha deve ter no mínimo 6 caracteres";
+                return;
+            }
+            try {
+                await auth.createUserWithEmailAndPassword(email, senha);
+                document.getElementById("cadastroSuccess").innerText = "Conta criada! Redirecionando...";
+                setTimeout(() => mostrarLogin(), 1500);
+            } catch (error) {
+                document.getElementById("cadastroError").innerText = "Erro: " + error.message;
+            }
+        }
+
+        function mostrarCadastro() {
+            document.getElementById("loginContainer").style.display = "none";
+            document.getElementById("cadastroContainer").style.display = "flex";
+        }
+
+        function mostrarLogin() {
+            document.getElementById("loginContainer").style.display = "flex";
+            document.getElementById("cadastroContainer").style.display = "none";
+        }
+
+        async function logout() {
+            await auth.signOut();
+        }
+
+        async function carregarCortes() {
+            if (!usuarioAtual) return;
+            const snapshot = await db.collection("cortes").where("usuarioId", "==", usuarioAtual.uid).orderBy("data", "desc").get();
+            cortes = [];
+            snapshot.forEach(doc => {
+                cortes.push({ id: doc.id, ...doc.data() });
+            });
+        }
+
+        async function adicionarCorte() {
+            const nomeCliente = document.getElementById("nomeCliente").value.trim();
+            const tipo = document.getElementById("tipoCorte").value;
+            const valor = parseFloat(document.getElementById("valorCorte").value);
+            const formaPagamento = document.getElementById("formaPagamento").value;
+            const dataInput = document.getElementById("dataCorte").value;
+            
+            if (!nomeCliente) {
+                alert("Digite o nome do cliente!");
+                return;
+            }
+            
+            if (!valor || valor <= 0) {
+                alert("Digite um valor válido!");
+                return;
+            }
+            
+            let data;
+            if (dataInput) {
+                data = new Date(dataInput);
+                if (isNaN(data.getTime())) {
+                    alert("Data inválida!");
+                    return;
+                }
+            } else {
+                data = new Date();
+            }
+            
+            const novoCorte = {
+                usuarioId: usuarioAtual.uid,
+                cliente: nomeCliente,
+                tipo: tipo,
+                valor: valor,
+                pagamento: formaPagamento,
+                data: data.toISOString(),
+                dataTimestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            await db.collection("cortes").add(novoCorte);
+            document.getElementById("nomeCliente").value = "";
+            document.getElementById("valorCorte").value = "";
+            document.getElementById("dataCorte").value = "";
+            await carregarCortes();
+            atualizarTudo();
+            carregarSelectsMeses();
+            atualizarRankingClientes();
+            atualizarAnalisePagamento();
+            alert(`✅ Corte de ${nomeCliente} adicionado com sucesso!`);
+        }
+
+        async function excluirCorte(id) {
+            if (confirm("Tem certeza que deseja excluir este corte?")) {
+                await db.collection("cortes").doc(id).delete();
+                await carregarCortes();
+                atualizarTudo();
+                carregarSelectsMeses();
+                atualizarRankingClientes();
+                atualizarAnalisePagamento();
+            }
+        }
+
+        function getCortesFiltrados() {
+            const agora = new Date();
+            const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            if (filtroAtual === "dia") {
+                return cortes.filter(c => new Date(c.data) >= hoje);
+            } else if (filtroAtual === "mes") {
+                return cortes.filter(c => {
+                    const data = new Date(c.data);
+                    return data.getMonth() === agora.getMonth() && data.getFullYear() === agora.getFullYear();
+                });
+            }
+            return cortes;
+        }
+
+        function getCortesPorPeriodo(periodo) {
+            const agora = new Date();
+            if (periodo === "hoje") {
+                const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+                return cortes.filter(c => new Date(c.data) >= hoje);
+            } else if (periodo === "mes") {
+                return cortes.filter(c => {
+                    const data = new Date(c.data);
+                    return data.getMonth() === agora.getMonth() && data.getFullYear() === agora.getFullYear();
+                });
+            } else if (periodo === "ano") {
+                return cortes.filter(c => {
+                    const data = new Date(c.data);
+                    return data.getFullYear() === agora.getFullYear();
+                });
+            }
+            return cortes;
+        }
+
+        function atualizarAnalisePagamento() {
+            const periodo = document.getElementById("periodoPagamento").value;
+            const cortesPeriodo = getCortesPorPeriodo(periodo);
+            
+            const pagamentos = { dinheiro: 0, cartao: 0, pix: 0 };
+            const valores = { dinheiro: 0, cartao: 0, pix: 0 };
+            
+            cortesPeriodo.forEach(corte => {
+                const pagamento = corte.pagamento || 'dinheiro';
+                pagamentos[pagamento]++;
+                valores[pagamento] += corte.valor;
+            });
+            
+            document.getElementById("totalDinheiro").innerHTML = `R$ ${valores.dinheiro.toFixed(2)}`;
+            document.getElementById("totalCartao").innerHTML = `R$ ${valores.cartao.toFixed(2)}`;
+            document.getElementById("totalPix").innerHTML = `R$ ${valores.pix.toFixed(2)}`;
+            
+            if (graficoPagamentos) graficoPagamentos.destroy();
+            const ctx1 = document.getElementById('graficoPagamentos').getContext('2d');
+            graficoPagamentos = new Chart(ctx1, {
+                type: 'pie',
+                data: {
+                    labels: ['Dinheiro 💵', 'Cartão 💳', 'Pix 📱'],
+                    datasets: [{
+                        data: [pagamentos.dinheiro, pagamentos.cartao, pagamentos.pix],
+                        backgroundColor: ['#2ecc71', '#3498db', '#d4af37']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+            
+            if (graficoValoresPagamentos) graficoValoresPagamentos.destroy();
+            const ctx2 = document.getElementById('graficoValoresPagamentos').getContext('2d');
+            graficoValoresPagamentos = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Dinheiro 💵', 'Cartão 💳', 'Pix 📱'],
+                    datasets: [{
+                        label: 'Valor (R$)',
+                        data: [valores.dinheiro, valores.cartao, valores.pix],
+                        backgroundColor: ['#2ecc71', '#3498db', '#d4af37']
+                    }]
+                },
+                options: { responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `R$ ${ctx.raw.toFixed(2)}` } } } }
+            });
+        }
+
+        function atualizarResumo() {
+            const agora = new Date();
+            const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            const cortesHoje = cortes.filter(c => new Date(c.data) >= hoje);
+            const cortesMes = cortes.filter(c => {
+                const data = new Date(c.data);
+                return data.getMonth() === agora.getMonth() && data.getFullYear() === agora.getFullYear();
+            });
+            document.getElementById("totalDia").innerHTML = `R$ ${cortesHoje.reduce((s,c) => s + c.valor, 0).toFixed(2)}`;
+            document.getElementById("totalMes").innerHTML = `R$ ${cortesMes.reduce((s,c) => s + c.valor, 0).toFixed(2)}`;
+            document.getElementById("totalCortesDia").innerHTML = cortesHoje.length;
+            document.getElementById("totalCortesMes").innerHTML = cortesMes.length;
+        }
+
+        function getBadgePagamento(pagamento) {
+            if (pagamento === 'dinheiro') return '<span class="badge-pagamento badge-dinheiro">💵 Dinheiro</span>';
+            if (pagamento === 'cartao') return '<span class="badge-pagamento badge-cartao">💳 Cartão</span>';
+            return '<span class="badge-pagamento badge-pix">📱 Pix</span>';
+        }
+
+        function atualizarLista() {
+            const cortesFiltrados = getCortesFiltrados();
+            const lista = document.getElementById("listaCortes");
+            if (cortesFiltrados.length === 0) {
+                lista.innerHTML = `<tr><td colspan='6' style='text-align:center;'>Nenhum corte registrado</td></tr>`;
+                return;
+            }
+            lista.innerHTML = cortesFiltrados.map(corte => {
+                const data = new Date(corte.data);
+                return `<tr>
+                    <td>${data.toLocaleDateString('pt-BR')} ${data.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}</td>
+                    <td><strong style="color: #d4af37;">${corte.cliente || 'Não informado'}</strong></td>
+                    <td>${corte.tile}</td>
+                    <td>R$ ${corte.valor.toFixed(2)}</td>
+                    <td>${getBadgePagamento(corte.pagamento || 'dinheiro')}</td>
+                    <td><button class="delete-btn" onclick="excluirCorte('${corte.id}')">🗑️</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function atualizarRankingClientes() {
+            const contagemClientes = {};
+            const agora = new Date();
+            const contagemClientesMes = {};
+            
+            cortes.forEach(corte => {
+                const nome = corte.cliente || 'Cliente não identificado';
+                contagemClientes[nome] = (contagemClientes[nome] || 0) + 1;
+                
+                const data = new Date(corte.data);
+                if (data.getMonth() === agora.getMonth() && data.getFullYear() === agora.getFullYear()) {
+                    contagemClientesMes[nome] = (contagemClientesMes[nome] || 0) + 1;
+                }
+            });
+            
+            const rankingTotal = Object.entries(contagemClientes)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+            
+            const rankingMes = Object.entries(contagemClientesMes)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+            
+            const rankingTotalDiv = document.getElementById("listaRankingClientes");
+            if (rankingTotal.length === 0) {
+                rankingTotalDiv.innerHTML = "<p style='text-align:center; color:#aaa;'>Nenhum cliente registrado ainda</p>";
+            } else {
+                rankingTotalDiv.innerHTML = rankingTotal.map(([nome, qtd], index) => {
+                    const medalha = index === 0 ? "🏆 " : index === 1 ? "🥈 " : index === 2 ? "🥉 " : "📌 ";
+                    return `<div class="cliente-item">
+                        <span class="cliente-nome">${medalha} ${nome}</span>
+                        <span class="cliente-cortes">✂️ ${qtd} corte${qtd !== 1 ? 's' : ''}</span>
+                    </div>`;
+                }).join('');
+            }
+            
+            const rankingMesDiv = document.getElementById("listaRankingClientesMes");
+            if (rankingMes.length === 0) {
+                rankingMesDiv.innerHTML = "<p style='text-align:center; color:#aaa;'>Nenhum cliente registrado neste mês</p>";
+            } else {
+                rankingMesDiv.innerHTML = rankingMes.map(([nome, qtd], index) => {
+                    const medalha = index === 0 ? "🏆 " : index === 1 ? "🥈 " : index === 2 ? "🥉 " : "📌 ";
+                    return `<div class="cliente-item">
+                        <span class="cliente-nome">${medalha} ${nome}</span>
+                        <span class="cliente-cortes">✂️ ${qtd} corte${qtd !== 1 ? 's' : ''}</span>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function filtrarPor(tipo, elemento) {
+            filtroAtual = tipo;
+            document.querySelectorAll('.filtros button').forEach(btn => btn.classList.remove('active'));
+            elemento.classList.add('active');
+            atualizarLista();
+        }
+
+        function mudarTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if (tab === 'dia') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('tabDia').classList.add('active');
+                atualizarTudo();
+            } else if (tab === 'pagamentos') {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('tabPagamentos').classList.add('active');
+                atualizarAnalisePagamento();
+            } else if (tab === 'analise') {
+                document.querySelectorAll('.tab-btn')[2].classList.add('active');
+                document.getElementById('tabAnalise').classList.add('active');
+                atualizarAnalise();
+            } else {
+                document.querySelectorAll('.tab-btn')[3].classList.add('active');
+                document.getElementById('tabClientes').classList.add('active');
+                atualizarRankingClientes();
+            }
+        }
+
+        function obterMesesDisponiveis() {
+            const mesesSet = new Set();
+            cortes.forEach(corte => {
+                const data = new Date(corte.data);
+                mesesSet.add(`${data.getFullYear()}-${data.getMonth()}`);
+            });
+            return Array.from(mesesSet).sort().map(m => {
+                const [ano, mes] = m.split('-');
+                return { ano: parseInt(ano), mes: parseInt(mes), nome: `${mesesNomes[parseInt(mes)]}/${ano}` };
+            });
+        }
+
+        function obterDadosPorMes(ano, mes) {
+            const cortesMes = cortes.filter(c => {
+                const data = new Date(c.data);
+                return data.getFullYear() === ano && data.getMonth() === mes;
+            });
+            const tipos = {}, faturamentoTipos = {};
+            cortesMes.forEach(c => {
+                tipos[c.tipo] = (tipos[c.tipo] || 0) + 1;
+                faturamentoTipos[c.tipo] = (faturamentoTipos[c.tipo] || 0) + c.valor;
+            });
+            return { total: cortesMes.reduce((s,c) => s + c.valor, 0), quantidade: cortesMes.length, tipos, faturamentoTipos };
+        }
+
+        function carregarSelectsMeses() {
+            const meses = obterMesesDisponiveis();
+            const select1 = document.getElementById("mesComparar1");
+            const select2 = document.getElementById("mesComparar2");
+            select1.innerHTML = meses.map(m => `<option value="${m.ano}-${m.mes}">${m.nome}</option>`).join('');
+            select2.innerHTML = meses.map(m => `<option value="${m.ano}-${m.mes}">${m.nome}</option>`).join('');
+            if (meses.length >= 2) {
+                select1.value = `${meses[meses.length-2].ano}-${meses[meses.length-2].mes}`;
+                select2.value = `${meses[meses.length-1].ano}-${meses[meses.length-1].mes}`;
+            }
+        }
+
+        function atualizarAnalise() {
+            const [ano1, mes1] = document.getElementById("mesComparar1").value.split('-').map(Number);
+            const [ano2, mes2] = document.getElementById("mesComparar2").value.split('-').map(Number);
+            atualizarGraficoEvolucao();
+            atualizarGraficoDistribuicao(ano2, mes2);
+            atualizarGraficoComparativo(ano1, mes1, ano2, mes2);
+            atualizarGraficoFaturamentoTipo(ano1, mes1, ano2, mes2);
+            atualizarAnaliseMudancas(ano1, mes1, ano2, mes2);
+        }
+
+        function atualizarGraficoEvolucao() {
+            const meses = obterMesesDisponiveis();
+            const ultimos6 = meses.slice(-6);
+            const labels = ultimos6.map(m => m.nome);
+            const valores = ultimos6.map(m => obterDadosPorMes(m.ano, m.mes).total);
+            if (graficoEvolucao) graficoEvolucao.destroy();
+            const ctx = document.getElementById('graficoEvolucao').getContext('2d');
+            graficoEvolucao = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: [{ label: 'Faturamento (R$)', data: valores, borderColor: '#d4af37', backgroundColor: 'rgba(212, 175, 55, 0.1)', tension: 0.3, fill: true }] },
+                options: { responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `R$ ${ctx.raw.toFixed(2)}` } } } }
+            });
+        }
+
+        function atualizarGraficoDistribuicao(ano, mes) {
+            const dados = obterDadosPorMes(ano, mes);
+            if (graficoDistribuicao) graficoDistribuicao.destroy();
+            const ctx = document.getElementById('graficoDistribuicao').getContext('2d');
+            graficoDistribuicao = new Chart(ctx, {
+                type: 'pie',
+                data: { labels: Object.keys(dados.tipos), datasets: [{ data: Object.values(dados.tipos), backgroundColor: ['#d4af37', '#2ecc71', '#3498db', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e', '#95a5a6'] }] },
+                options: { responsive: true }
+            });
+        }
+
+        function atualizarGraficoComparativo(ano1, mes1, ano2, mes2) {
+            const dados1 = obterDadosPorMes(ano1, mes1);
+            const dados2 = obterDadosPorMes(ano2, mes2);
+            const todosTipos = new Set([...Object.keys(dados1.tipos), ...Object.keys(dados2.tipos)]);
+            const labels = Array.from(todosTipos);
+            if (graficoComparativo) graficoComparativo.destroy();
+            const ctx = document.getElementById('graficoComparativo').getContext('2d');
+            graficoComparativo = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: `${mesesNomes[mes1]}/${ano1}`, data: labels.map(t => dados1.tipos[t] || 0), backgroundColor: '#3498db' }, { label: `${mesesNomes[mes2]}/${ano2}`, data: labels.map(t => dados2.tipos[t] || 0), backgroundColor: '#d4af37' }] },
+                options: { responsive: true }
+            });
+        }
+
+        function atualizarGraficoFaturamentoTipo(ano1, mes1, ano2, mes2) {
+            const dados1 = obterDadosPorMes(ano1, mes1);
+            const dados2 = obterDadosPorMes(ano2, mes2);
+            const todosTipos = new Set([...Object.keys(dados1.faturamentoTipos), ...Object.keys(dados2.faturamentoTipos)]);
+            const labels = Array.from(todosTipos);
+            if (graficoFaturamentoTipo) graficoFaturamentoTipo.destroy();
+            const ctx = document.getElementById('graficoFaturamentoTipo').getContext('2d');
+            graficoFaturamentoTipo = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: `${mesesNomes[mes1]}/${ano1}`, data: labels.map(t => dados1.faturamentoTipos[t] || 0), backgroundColor: '#3498db' }, { label: `${mesesNomes[mes2]}/${ano2}`, data: labels.map(t => dados2.faturamentoTipos[t] || 0), backgroundColor: '#d4af37' }] },
+                options: { responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `R$ ${ctx.raw.toFixed(2)}` } } } }
+            });
+        }
+
+        function atualizarAnaliseMudancas(ano1, mes1, ano2, mes2) {
+            const dados1 = obterDadosPorMes(ano1, mes1);
+            const dados2 = obterDadosPorMes(ano2, mes2);
+            const todosTipos = new Set([...Object.keys(dados1.tipos), ...Object.keys(dados2.tipos)]);
+            const mudancas = [];
+            Array.from(todosTipos).forEach(tipo => {
+                const qtd1 = dados1.tipos[tipo] || 0;
+                const qtd2 = dados2.tipos[tipo] || 0;
+                const variacaoQtd = qtd2 - qtd1;
+                const percentualQtd = qtd1 === 0 ? (qtd2 > 0 ? 100 : 0) : (variacaoQtd / qtd1) * 100;
+                if (variacaoQtd !== 0) mudancas.push({ tipo, qtd1, qtd2, variacaoQtd, percentual: percentualQtd });
+            });
+            mudancas.sort((a,b) => Math.abs(b.variacaoQtd) - Math.abs(a.variacaoQtd));
+            const container = document.getElementById("listaMudancas");
+            const resumo = document.getElementById("resumoAnalise");
+            if (mudancas.length === 0) {
+                container.innerHTML = "<p style='text-align:center;'>✅ Nenhuma mudança significativa entre os meses</p>";
+            } else {
+                container.innerHTML = mudancas.map(m => {
+                    const isAlta = m.variacaoQtd > 0;
+                    const classe = isAlta ? 'mudanca-alta' : 'mudanca-baixa';
+                    const sinal = isAlta ? '+' : '';
+                    return `<div class="mudanca-item ${classe}"><strong>✂️ ${m.tipo}</strong><div>${mesesNomes[mes1]}/${ano1}: ${m.qtd1} cortes</div><div>${mesesNomes[mes2]}/${ano2}: ${m.qtd2} cortes</div><div class="${isAlta ? 'indicador-alta' : 'indicador-baixa'}">${sinal}${m.variacaoQtd} cortes (${sinal}${Math.abs(m.percentual).toFixed(1)}%)</div></div>`;
+                }).join('');
+            }
+            const total1 = dados1.total, total2 = dados2.total;
+            const variacaoTotal = total2 - total1;
+            const percentualTotal = total1 === 0 ? (total2 > 0 ? 100 : 0) : (variacaoTotal / total1) * 100;
+            resumo.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;"><div><strong>${mesesNomes[mes1]}/${ano1}</strong><br>Faturamento: R$ ${total1.toFixed(2)}<br>Total cortes: ${dados1.quantidade}</div><div><strong>${mesesNomes[mes2]}/${ano2}</strong><br>Faturamento: R$ ${total2.toFixed(2)}<br>Total cortes: ${dados2.quantidade}</div><div><strong>📊 Variação</strong><br>${variacaoTotal > 0 ? '📈' : '📉'} ${variacaoTotal > 0 ? '+' : ''}R$ ${variacaoTotal.toFixed(2)}<br>(${percentualTotal > 0 ? '+' : ''}${percentualTotal.toFixed(1)}%)</div></div>`;
+        }
+
+        function atualizarTudo() {
+            atualizarResumo();
+            atualizarLista();
+            atualizarRankingClientes();
+        }
+    </script>
+</body>
+</html>
